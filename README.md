@@ -53,7 +53,7 @@
 
 ```bash
 # 1. 克隆仓库
-git clone https://github.com/YOUR_USERNAME/FlyBuddy.git
+git clone https://github.com/Ment5981/FlyBuddy.git
 cd FlyBuddy
 
 # 2. 安装依赖
@@ -375,8 +375,8 @@ PART 10: 辅助功能            ← LED闪烁等
 
 ## 📮 联系方式
 
-- **项目地址**: [GitHub Repository](https://github.com/YOUR_USERNAME/FlyBuddy)
-- **问题反馈**: [Issues](https://github.com/YOUR_USERNAME/FlyBuddy/issues)
+- **项目地址**: [GitHub Repository](https://github.com/Ment5981/FlyBuddy)
+- **问题反馈**: [Issues](https://github.com/Ment5981/FlyBuddy/issues)
 
 ---
 
