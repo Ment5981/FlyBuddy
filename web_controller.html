@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlyBuddy AI - 飞行控制台</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            background: linear-gradient(45deg, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255,255,255,0.1);
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ff4757;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.connected {
+            background: #2ed573;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .control-panel {
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .joystick-area {
+            display: grid;
+            grid-template-columns: repeat(3, 80px);
+            grid-template-rows: repeat(3, 80px);
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .ctrl-btn {
+            background: linear-gradient(145deg, #2d3436, #1e272e);
+            border: none;
+            border-radius: 15px;
+            color: #fff;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        .ctrl-btn:hover {
+            transform: scale(1.05);
+            background: linear-gradient(145deg, #373b44, #2d3436);
+        }
+
+        .ctrl-btn:active, .ctrl-btn.active {
+            transform: scale(0.95);
+            background: linear-gradient(145deg, #00d4ff, #0099cc);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+        }
+
+        .btn-forward { grid-column: 2; grid-row: 1; }
+        .btn-left    { grid-column: 1; grid-row: 2; }
+        .btn-center  { grid-column: 2; grid-row: 2; background: transparent; border: 2px dashed rgba(255,255,255,0.2); cursor: default; }
+        .btn-right   { grid-column: 3; grid-row: 2; }
+        .btn-backward{ grid-column: 2; grid-row: 3; }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .action-btn {
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-hover {
+            background: linear-gradient(145deg, #7b2cbf, #9d4edd);
+            color: #fff;
+        }
+
+        .btn-stop {
+            background: linear-gradient(145deg, #ff4757, #c0392b);
+            color: #fff;
+        }
+
+        .btn-voice {
+            background: linear-gradient(145deg, #00d4ff, #0099cc);
+            color: #fff;
+            grid-column: span 2;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+        }
+
+        .telemetry {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .telemetry-title {
+            color: #00d4ff;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .telemetry-data span {
+            color: #2ed573;
+        }
+
+        .voice-panel {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(123, 44, 191, 0.2);
+            border-radius: 15px;
+            border: 1px solid rgba(123, 44, 191, 0.3);
+        }
+
+        .voice-panel.active {
+            display: block;
+        }
+
+        .chat-messages {
+            height: 150px;
+            overflow-y: auto;
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .chat-msg {
+            margin-bottom: 8px;
+            padding: 8px;
+            border-radius: 8px;
+        }
+
+        .chat-msg.user {
+            background: rgba(0, 212, 255, 0.2);
+            text-align: right;
+        }
+
+        .chat-msg.ai {
+            background: rgba(123, 44, 191, 0.2);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-group input {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .input-group input::placeholder {
+            color: rgba(255,255,255,0.5);
+        }
+
+        .input-group button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            background: #00d4ff;
+            color: #000;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .input-group button:hover {
+            background: #00b8d4;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎈 FlyBuddy AI</h1>
+            <p>智能飞行陪伴机器人控制系统</p>
+        </div>
+
+        <div class="status-bar">
+            <div class="status-item">
+                <div class="status-dot" id="wsStatus"></div>
+                <span id="wsText">连接中...</span>
+            </div>
+            <div class="status-item">
+                <span>IP: <span id="ipAddress">--</span></span>
+            </div>
+        </div>
+
+        <div class="control-panel">
+            <!-- 方向控制 -->
+            <div class="joystick-area">
+                <button class="ctrl-btn btn-forward" data-cmd="forward">▲</button>
+                <button class="ctrl-btn btn-left" data-cmd="left">◀</button>
+                <button class="ctrl-btn btn-center" disabled>●</button>
+                <button class="ctrl-btn btn-right" data-cmd="right">▶</button>
+                <button class="ctrl-btn btn-backward" data-cmd="backward">▼</button>
+            </div>
+
+            <!-- 功能按钮 -->
+            <div class="action-buttons">
+                <button class="action-btn btn-hover" onclick="sendCmd('hover')">悬停</button>
+                <button class="action-btn btn-stop" onclick="sendCmd('stop')">停止</button>
+                <button class="action-btn btn-voice" onclick="toggleVoiceMode()">🎤 AI语音模式</button>
+            </div>
+
+            <!-- 遥测数据 -->
+            <div class="telemetry">
+                <div class="telemetry-title">▸ 系统遥测</div>
+                <div class="telemetry-data">
+                    模式: <span id="telMode">IDLE</span><br>
+                    油门: <span id="telThrottle">0.00</span><br>
+                    转向: <span id="telSteering">0.00</span><br>
+                    运行: <span id="telUptime">0s</span>
+                </div>
+            </div>
+
+            <!-- AI语音面板 -->
+            <div class="voice-panel" id="voicePanel">
+                <div style="color:#d63384;margin-bottom:10px;font-weight:bold;">🤖 AI 对话模式</div>
+                <div class="chat-messages" id="chatMessages"></div>
+                <div class="input-group">
+                    <input type="text" id="userInput" placeholder="输入消息或使用语音..." onkeypress="if(event.key==='Enter')sendMessage()">
+                    <button onclick="sendMessage()">发送</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let isConnected = false;
+
+        function connect() {
+            const wsPort = 81;
+            const wsUrl = `ws://${window.location.hostname}:${wsPort}`;
+
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                isConnected = true;
+                document.getElementById('wsStatus').classList.add('connected');
+                document.getElementById('wsText').textContent = '已连接';
+                console.log('WebSocket connected');
+            };
+
+            ws.onclose = () => {
+                isConnected = false;
+                document.getElementById('wsStatus').classList.remove('connected');
+                document.getElementById('wsText').textContent = '断开连接';
+                setTimeout(connect, 3000);
+            };
+
+            ws.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (data.type === 'status') {
+                        updateTelemetry(data);
+                    } else if (data.response) {
+                        addChatMessage('ai', data.response);
+                    }
+                } catch (e) {}
+            };
+        }
+
+        function sendCmd(cmd) {
+            if (!isConnected) return;
+
+            const message = JSON.stringify({ cmd: cmd });
+            ws.send(message);
+
+            const btn = document.querySelector(`[data-cmd="${cmd}"]`);
+            if (btn) {
+                btn.classList.add('active');
+                setTimeout(() => btn.classList.remove('active'), 200);
+            }
+        }
+
+        function updateTelemetry(data) {
+            const modeMap = { 0: 'IDLE', 1: 'REMOTE', 2: 'VOICE_AI' };
+            document.getElementById('telMode').textContent = modeMap[data.mode] || data.mode;
+            document.getElementById('telThrottle').textContent = data.throttle.toFixed(2);
+            document.getElementById('telSteering').textContent = data.steering.toFixed(2);
+            document.getElementById('telUptime').textContent = data.uptime + 's';
+        }
+
+        function toggleVoiceMode() {
+            const panel = document.getElementById('voicePanel');
+            panel.classList.toggle('active');
+            sendCmd('voice');
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('userInput');
+            const msg = input.value.trim();
+            if (!msg) return;
+
+            addChatMessage('user', msg);
+            ws.send(JSON.stringify({ cmd: 'chat', message: msg }));
+            input.value = '';
+        }
+
+        function addChatMessage(type, text) {
+            const container = document.getElementById('chatMessages');
+            const div = document.createElement('div');
+            div.className = `chat-msg ${type}`;
+            div.textContent = type === 'user' ? `你: ${text}` : `AI: ${text}`;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // 触摸/鼠标事件绑定
+        document.querySelectorAll('.ctrl-btn[data-cmd]').forEach(btn => {
+            const cmd = btn.dataset.cmd;
+
+            btn.addEventListener('mousedown', () => sendCmd(cmd));
+            btn.addEventListener('mouseup', () => sendCmd('stop'));
+            btn.addEventListener('mouseleave', () => sendCmd('stop'));
+
+            btn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                sendCmd(cmd);
+            });
+            btn.addEventListener('touchend', () => sendCmd('stop'));
+        });
+
+        // 初始化连接
+        window.onload = () => {
+            document.getElementById('ipAddress').textContent = window.location.hostname;
+            connect();
+        };
+    </script>
+</body>
+</html>
